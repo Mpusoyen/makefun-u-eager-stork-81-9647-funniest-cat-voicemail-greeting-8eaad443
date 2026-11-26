@@ -1,24 +1,50 @@
-"""Entry for make.fun's "Funniest Cat Voicemail Greeting" bounty.
+#!/usr/bin/env python3
+"""Whiskers' voicemail greeting — make.fun entry.
 
-Writes a single funny cat voicemail greeting to entry.txt in the
-output directory (MAKEFUN_OUTPUT_DIR when set, else /output),
-with no trailing newline. Python standard library only.
+The program produces one file, ``entry.txt``, inside the output
+directory. The directory comes from the ``MAKEFUN_OUTPUT_DIR``
+environment variable and falls back to ``/output`` when the
+variable is unset or empty. The file holds a single greeting line
+and nothing else: no trailing newline, no extra whitespace.
+
+Only the Python standard library is used.
 """
 
 import os
-
-LINE = (
-    "You've reached Whiskers. Asleep on your keyboard, bowl empty, "
-    "your call is 47th in the queue. Leave tuna after the beep."
-)
+import sys
 
 
-def main() -> None:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(LINE)
+def greeting_line():
+    """Assemble the greeting from its three spoken beats."""
+    who = "You've reached Whiskers."
+    excuse = "Asleep on your keyboard, bowl empty,"
+    queue = "your call is 47th in the queue."
+    sign_off = "Leave tuna after the beep."
+    return " ".join((who, excuse, queue, sign_off))
+
+
+def resolve_output_dir():
+    """Return the directory where entry.txt belongs."""
+    configured = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
+    return configured if configured else "/output"
+
+
+def write_entry(directory, text):
+    """Create ``directory`` if needed and write ``text`` verbatim."""
+    os.makedirs(directory, exist_ok=True)
+    target = os.path.join(directory, "entry.txt")
+    with open(target, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+    return target
+
+
+def run(argv=None):
+    """Entry point: build the line and write it out."""
+    del argv  # no command-line arguments are accepted
+    path = write_entry(resolve_output_dir(), greeting_line())
+    sys.stdout.write("Wrote %s\n" % path)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(run())
